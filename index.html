@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revisor de CV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un editor exigente pero de tu lado; directo, concreto, sin relleno.
+   IDEA: tu CV sobre el escritorio de un corrector: hoja de papel, pluma roja y marcatexto.
+   PICTURE: la hoja del CV y, en el diagnóstico, las frases tachadas en rojo con su reescritura subrayada en amarillo.
+   COLOUR and TYPE: tinta azul profundo en la banda, papel blanco, rojo de corrección y amarillo marcatexto; Archivo 800 + Source Sans 3, la hoja en IBM Plex Serif.
+   LAYOUT: banda superior con pasos; debajo un paso a la vez, hoja a la izquierda y controles a la derecha; se apila bajo 760px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1120);--ink:light-dark(#14172a,#e8ebf6);--mute:light-dark(#5a6078,#a3a9c2);
+--band:light-dark(#1c2a72,#151d4d);--bandink:#f3f5ff;--paper:light-dark(#ffffff,#171b30);--desk:light-dark(#eef0f7,#0a0d19);
+--line:light-dark(#dfe2ec,#2a3050);--red:light-dark(#cf2430,#ff6b70);--hl:light-dark(#ffe45c,#7a6a12);--blue:light-dark(#2747c9,#8ea4ff);--ok:light-dark(#127a4b,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-weight:800;font-size:clamp(32px,4.4vw,48px)}h2{font-weight:800;font-size:clamp(24px,2.6vw,30px);margin-bottom:12px}h3{font-weight:500;font-size:19px;margin-bottom:8px}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
+.top{background:var(--band);color:var(--bandink);padding-bottom:0}
+.top p{max-width:62ch;margin:10px 0 22px;opacity:.88}
+.steps{display:flex;gap:4px;overflow-x:auto}
+.steps button{flex:none;background:transparent;color:var(--bandink);border:0;border-radius:10px 10px 0 0;padding:12px 18px;font:600 16px "Source Sans 3",sans-serif;min-height:44px;cursor:pointer;opacity:.75}
+.steps button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+.steps button:disabled{opacity:.35;cursor:default}
+.steps b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;font-size:13px;margin-right:8px}
+main{max-width:1240px;margin:0 auto}
+[hidden]{display:none!important}
+.steps{scrollbar-width:none}@media(max-width:600px){.steps button{padding:12px 10px}}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.desk{background:var(--desk);border-radius:16px;padding:clamp(12px,2vw,24px)}
+.sheet{background:var(--paper);border-radius:4px;box-shadow:0 1px 0 var(--line),0 18px 40px -22px rgba(10,15,50,.45);position:relative}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:44px;border-left:1.5px solid color-mix(in srgb,var(--red) 45%,transparent)}
+.sheet textarea{display:block;width:100%;min-height:560px;border:0;background:transparent;color:var(--ink);resize:vertical;padding:28px 22px 28px 60px;font:15px/1.7 "IBM Plex Serif",Georgia,serif}
+.sheet textarea:focus{outline:2px solid var(--blue);outline-offset:-2px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input[type=text],input[type=password],select,textarea.q{width:100%;font:16px "Source Sans 3",sans-serif;padding:10px 12px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2.5px solid var(--blue);outline-offset:2px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;cursor:pointer;color:var(--mute)}
+.drop.over{border-color:var(--blue);color:var(--blue)}
+.drop strong{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 22px;border-radius:999px;border:0;background:var(--red);color:#fff;font:700 17px "Source Sans 3",sans-serif;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;align-items:center}
+.small{font-size:14px;color:var(--mute)}
+.checks{list-style:none;padding:0;margin:8px 0 0}
+.checks li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:6px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15.5px}
+.checks i{font-style:normal;font-weight:800}.y{color:var(--ok)}.n{color:var(--red)}
+.status{min-height:24px;margin-top:12px;font-weight:600}
+.status.err{color:var(--red)}
+.score{display:grid;grid-template-columns:200px minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:600px){.score{grid-template-columns:minmax(0,1fr)}.ring{margin:0 auto}}
+.ring{width:200px;height:200px;position:relative}
+.ring svg{width:100%;height:100%}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font:800 clamp(44px,6vw,58px) Archivo,sans-serif}
+.ring small{position:absolute;bottom:46px;width:100%;text-align:center;font-size:13px;color:var(--mute)}
+.bars div{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3em;gap:10px;align-items:center;margin:9px 0;font-size:15px}
+.bars .t{height:12px;background:var(--desk);border-radius:6px;overflow:hidden}.bars .t i{display:block;height:100%;background:var(--blue);border-radius:6px}
+.bars b{text-align:right}
+@media(max-width:520px){.bars div{grid-template-columns:minmax(0,1fr) 3em}.bars .t{grid-column:1/-1;order:3}}
+.fix{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;margin-right:8px;background:var(--desk)}
+.tag.alta{background:var(--red);color:#fff}.tag.media{background:var(--hl);color:#14172a}
+.before{font-family:"IBM Plex Serif",serif;text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:2px;color:var(--mute);margin:10px 0 4px}
+.after{font-family:"IBM Plex Serif",serif;background:linear-gradient(transparent 40%,var(--hl) 40%,var(--hl) 92%,transparent 92%);display:inline}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
+.chips li{border:1.5px solid var(--blue);color:var(--blue);border-radius:999px;padding:4px 12px;font-weight:600;font-size:15px}
+ul.plain{padding-left:20px}ul.plain li{margin:6px 0}
+.q{margin:18px 0;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.q p.w{margin:4px 0 8px;font-size:14px;color:var(--mute)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{margin:0;font-weight:400;display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer}
+.opts input{width:18px;height:18px;accent-color:var(--red)}
+.road{list-style:none;padding:0;margin:0;position:relative}
+.road li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.road b{font-family:Archivo,sans-serif;color:var(--red);white-space:nowrap}
+@media(max-width:520px){.road li{grid-template-columns:minmax(0,1fr);gap:2px}}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.card .meta{font-size:14px;color:var(--mute)}
+.card a{color:var(--blue);font-weight:600;margin-top:auto}
+.sec{margin-top:36px}
+.note{background:var(--desk);border-radius:12px;padding:14px 16px;font-size:15px}
+.ai{border:1.5px solid var(--line);border-radius:14px;padding:4px 16px 16px;margin-top:22px;background:var(--paper)}
+.ai summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;cursor:pointer;font:500 19px Archivo,sans-serif}
+.ai a,footer a{color:var(--blue)}
+.inl{display:flex;align-items:center;gap:8px;font-weight:400;font-size:15px;margin-top:10px}.inl input{width:18px;height:18px;accent-color:var(--red)}
+.mrow{display:flex;gap:8px}.mrow input{flex:1}.mrow .btn{flex:none;font-size:15px;padding:8px 14px}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:15px}footer p{max-width:80ch;margin:6px 0}
+@media(prefers-reduced-motion:no-preference){.bars .t i,.ring circle.v{transition:all .9s ease}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <h1>Revisor de CV</h1>
+  <p>Pega o sube tu CV. Te digo qué corregir, te pregunto lo que falta (certificaciones, idiomas, proyectos) y te armo un plan de cursos y siguientes pasos para hacerlo crecer. Gratis y sin registro: usa tu propia clave de IA y tu CV va directo de tu navegador al proveedor que elijas.</p>
+  <nav class="steps" role="tablist" id="steps">
+    <button role="tab" data-v="cv" aria-selected="true"><b>1</b>Tu CV</button>
+    <button role="tab" data-v="diag" disabled><b>2</b>Diagnóstico</button>
+    <button role="tab" data-v="preg" disabled><b>3</b>Preguntas</button>
+    <button role="tab" data-v="plan" disabled><b>4</b>Plan</button>
+  </nav>
+</header>
+<main>
+<section class="band view" id="v-cv">
+  <div class="grid">
+    <div class="desk"><div class="sheet"><textarea id="cv" aria-label="Texto de tu CV" placeholder="Pega aquí el texto de tu CV…"></textarea></div></div>
+    <div>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Subir archivo de CV"><strong>Sube tu CV</strong><br>PDF, Word (.docx) o .txt — o arrástralo aquí<input type="file" id="file" accept=".pdf,.docx,.txt,.md" hidden></div>
+      <label for="role">Puesto al que apuntas</label>
+      <input type="text" id="role" placeholder="Ej. Analista de datos, Desarrollador web">
+      <div class="row2">
+        <div><label for="lvl">Nivel</label><select id="lvl"><option>Recién egresado</option><option selected>Junior (1-3 años)</option><option>Semi senior (3-5 años)</option><option>Senior (5+ años)</option><option>Cambio de carrera</option></select></div>
+        <div><label for="place">País / ciudad</label><input type="text" id="place" value="México"></div>
+      </div>
+      <h3 style="margin-top:22px">Revisión rápida</h3>
+      <p class="small" style="margin:0">Se actualiza mientras escribes, sin enviar nada.</p>
+      <ul class="checks" id="quick"></ul>
+      <details class="ai" id="aibox">
+        <summary><span>Motor de IA</span><span class="small" id="aisum">sin configurar</span></summary>
+        <label for="prov">Proveedor</label>
+        <select id="prov">
+          <option value="gemini">Google Gemini (gratis, recomendado)</option>
+          <option value="groq">Groq (gratis, muy rápido)</option>
+          <option value="openrouter">OpenRouter (modelos gratis)</option>
+          <option value="ollama">Ollama (IA local en tu PC)</option>
+        </select>
+        <div id="keyrow"><label for="key">Tu clave de API</label>
+          <input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu clave">
+          <p class="small" style="margin:6px 0 0"><a id="keylink" href="#" target="_blank" rel="noopener">Consigue tu clave gratis →</a></p>
+          <label class="inl"><input type="checkbox" id="remember"> Recordar la clave en este navegador</label></div>
+        <label for="model">Modelo</label>
+        <div class="mrow"><input type="text" id="model" list="mlist" spellcheck="false"><datalist id="mlist"></datalist><button class="btn alt" id="loadm" type="button">Cargar modelos</button></div>
+        <p class="small" id="pnote" style="margin:10px 0 0"></p>
+      </details>
+      <div class="acts"><button class="btn" id="go">Analizar mi CV</button><button class="btn alt" id="demo">Probar con un ejemplo</button></div>
+      <div class="status" id="st1" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band view" id="v-diag" hidden>
+  <div class="score"><div class="ring" id="ring"></div><div><h2 id="verdict"></h2><div class="bars" id="bars"></div></div></div>
+  <div class="grid sec">
+    <div><h2>Qué corregir</h2><p class="small">Ordenado por prioridad. Tachado: cómo está hoy; subrayado: cómo podría quedar.</p><div id="fixes"></div></div>
+    <div><h2>Lo que ya funciona</h2><ul class="plain" id="strong"></ul>
+      <h2 class="sec">Palabras clave que faltan</h2><p class="small">Términos que los filtros ATS y reclutadores buscan para tu puesto. Agrégalos solo si de verdad los dominas.</p><ul class="chips" id="kw"></ul>
+      <div class="acts"><button class="btn" data-go="preg">Siguiente: preguntas</button></div></div>
+  </div>
+</section>
+
+<section class="band view" id="v-preg" hidden>
+  <div class="grid">
+    <div><h2>Cuéntame lo que el CV no dice</h2><p class="small">Responde lo que aplique; deja en blanco lo que no. Con esto armo tu plan.</p><form id="qs"></form></div>
+    <div><div class="note"><h3>Tus certificaciones e idiomas</h3>
+      <label for="certs">Certificaciones que ya tienes (o estás cursando)</label><textarea class="q" id="certs" rows="3" placeholder="Ej. Google Data Analytics, Scrum Fundamentals…"></textarea>
+      <label for="eng">Nivel de inglés</label><select id="eng"><option>No sé / sin certificar</option><option>Básico (A1-A2)</option><option>Intermedio (B1)</option><option>Intermedio alto (B2)</option><option>Avanzado (C1-C2)</option></select>
+      <label for="time">Horas por semana para estudiar</label><select id="time"><option>1-3 horas</option><option selected>4-6 horas</option><option>7-10 horas</option><option>Más de 10 horas</option></select>
+      <label for="budget">Presupuesto para cursos</label><select id="budget"><option>Solo gratis</option><option selected>Poco (hasta ~1,500 MXN)</option><option>Puedo invertir más</option></select>
+      <label for="links">Portafolio, GitHub o LinkedIn</label><input type="text" id="links" placeholder="Ej. github.com/usuario">
+    </div>
+    <div class="acts"><button class="btn" id="mkplan">Armar mi plan</button></div><div class="status" id="st2" role="status"></div></div>
+  </div>
+</section>
+
+<section class="band view" id="v-plan" hidden>
+  <h2 id="ptitle"></h2>
+  <div class="acts" style="margin-top:0"><button class="btn alt" id="copy">Copiar plan</button><button class="btn alt" id="dl" hidden>Descargar .md</button><button class="btn alt" data-go="cv">Revisar otra versión del CV</button><span class="small" id="st3" role="status"></span></div>
+  <div class="grid sec"><div><h2>Ruta de 90 días</h2><ol class="road" id="road"></ol></div><div><h2>Frases listas para tu CV</h2><p class="small">Basadas en tus respuestas; ajústalas a tus datos reales.</p><ul class="plain" id="add"></ul></div></div>
+  <div class="sec"><h2>Cursos recomendados</h2><div class="cards" id="courses"></div></div>
+  <div class="sec"><h2>Certificaciones que suman</h2><div class="cards" id="certcards"></div></div>
+  <div class="sec"><h2>Proyectos para demostrarlo</h2><div class="cards" id="projects"></div></div>
+  <p class="small sec">Costos y duraciones son aproximados; confírmalos en la plataforma antes de inscribirte.</p>
+</section>
+</main>
+<footer class="band">
+  <p><strong>Privacidad:</strong> esta página no tiene servidor ni guarda tu CV en ningún lado. El texto se envía solo al proveedor de IA que elijas, con tu clave, y tu avance se guarda únicamente en este navegador.</p>
+  <p>Proyecto de código abierto · <a href="https://github.com/yahirLC/revisor-cv" target="_blank" rel="noopener">Ver en GitHub</a></p>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const arr=a=>Array.isArray(a)?a:[];
+const S={analysis:null,plan:null};
+const KEY='revisor-cv-v1';
+const fields=['cv','role','lvl','place','certs','eng','time','budget','links'];
+
+function save(){try{const o={S,answers:readAnswers()};fields.forEach(f=>o[f]=$(f).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(!o)return;fields.forEach(f=>{if(o[f]!=null)$(f).value=o[f]});if(o.S){S.analysis=o.S.analysis;S.plan=o.S.plan}
+  if(S.analysis){renderDiag();renderQs(o.answers||{});unlock('diag');unlock('preg')}if(S.plan){renderPlan();unlock('plan')}}catch(e){}}
+
+/* ---------- navegación ---------- */
+function unlock(v){document.querySelector(`[data-v=${v}]`).disabled=false}
+function show(v){document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('#steps button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));scrollTo({top:0,behavior:'smooth'})}
+$('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)show(b.dataset.v)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)show(b.dataset.go)});
+
+/* ---------- revisión rápida local ---------- */
+const VERBS=/\b(lideré|dirigí|desarrollé|implementé|diseñé|automaticé|reduje|aumenté|optimicé|gestioné|coordiné|creé|logré|mejoré|migré|analicé|construí|negocié|lancé|capacité|incrementé|ahorré|generé|supervisé|administré)\b/gi;
+function quick(){
+  const t=$('cv').value, w=(t.match(/\S+/g)||[]).length, low=t.toLowerCase();
+  const nums=(t.match(/\d+\s?(%|por ciento|k\b|mil|millones|usuarios|clientes|horas|días|personas|reportes|\$)/gi)||[]).length+(t.match(/\$\s?\d/g)||[]).length;
+  const verbs=(t.match(VERBS)||[]).length;
+  const has=re=>re.test(low);
+  const sec=['experiencia','educación|formación','habilidades|competencias|skills','certificaci','idiomas|inglés','proyectos','perfil|resumen|sobre mí|objetivo'];
+  const secNames=['Experiencia','Educación','Habilidades','Certificaciones','Idiomas','Proyectos','Perfil / resumen'];
+  const missing=secNames.filter((n,i)=>!new RegExp(sec[i]).test(low));
+  const firstP=(low.match(/\b(yo|mi|me)\b/g)||[]).length;
+  const items=!w?[[false,'Aún no hay texto. Pega tu CV o sube un archivo.']]:[
+    [w>=250&&w<=900,`Extensión: ${w} palabras ${w<250?'— muy corto, falta detalle':w>900?'— largo; apunta a 1-2 páginas':'— buena'}`],
+    [has(/[\w.+-]+@[\w-]+\.\w+/),'Correo de contacto'],
+    [has(/(\+?\d[\d\s-]{8,})/),'Teléfono'],
+    [has(/linkedin\.com|linkedin/),'Enlace a LinkedIn'],
+    [has(/github|portafolio|portfolio|behance|\.dev\b/),'GitHub o portafolio'],
+    [nums>=3,`Logros con números: ${nums} ${nums<3?'— cuantifica resultados (%, tiempo, dinero)':''}`],
+    [verbs>=4,`Verbos de acción: ${verbs} ${verbs<4?'— empieza viñetas con “Desarrollé, Reduje, Lideré…”':''}`],
+    [!missing.length,missing.length?`Secciones que no encontré: ${missing.join(', ')}`:'Todas las secciones clave están'],
+    [firstP<4,firstP<4?'Redacción impersonal':`Usa “yo/mi” ${firstP} veces — mejor redacción impersonal`]];
+  $('quick').innerHTML=items.map(([ok,txt])=>`<li><i class="${ok?'y':'n'}">${ok?'✓':'✗'}</i><span>${esc(txt)}</span></li>`).join('');
+}
+let tq;$('cv').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(()=>{quick();save()},250)});
+['role','lvl','place','certs','eng','time','budget','links'].forEach(f=>$(f).addEventListener('change',save));
+
+/* ---------- lectura de archivos ---------- */
+const loadScript=src=>new Promise((ok,ko)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('No se pudo cargar '+src));document.head.append(s)});
+async function readPdf(file){
+  const base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  await loadScript(base+'pdf.worker.min.js');await loadScript(base+'pdf.min.js');
+  const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';
+  const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),disableWorker:true}).promise;let out='';
+  for(let p=1;p<=pdf.numPages;p++){const c=await (await pdf.getPage(p)).getTextContent();let y=null;
+    for(const it of c.items){const ny=it.transform[5];if(y!==null&&Math.abs(ny-y)>2)out+='\n';else if(y!==null)out+=' ';out+=it.str;y=ny}out+='\n\n'}
+  return out.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+async function readDocx(file){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');return (await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()})).value.trim()}
+async function readFile(file){
+  const st=$('st1');st.className='status';st.textContent='Leyendo '+file.name+'…';
+  try{const n=file.name.toLowerCase();const t=n.endsWith('.pdf')?await readPdf(file):n.endsWith('.docx')?await readDocx(file):await file.text();
+    if(!t)throw new Error('El archivo no tiene texto seleccionable (¿es un escaneo?). Copia y pega el texto.');
+    $('cv').value=t;quick();save();st.textContent='Listo: '+file.name+' cargado. Revisa que el texto se vea completo.'}
+  catch(e){st.className='status err';st.textContent=e.message||'No pude leer el archivo.'}
+}
+const drop=$('drop');
+drop.addEventListener('click',()=>$('file').click());drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}});
+$('file').addEventListener('change',e=>{if(e.target.files[0])readFile(e.target.files[0]);e.target.value=''});
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');if(e.dataTransfer.files[0])readFile(e.dataTransfer.files[0])});
+
+$('demo').addEventListener('click',()=>{$('role').value='Analista de datos';$('cv').value=`Andrea Ruiz Méndez
+andrea.ruiz@correo.com | 55 1234 5678 | Ciudad de México
+
+Perfil
+Soy una persona responsable, proactiva y con ganas de aprender. Me gusta trabajar en equipo.
+
+Experiencia
+Auxiliar administrativo — Distribuidora del Centro (2022 - actual)
+- Encargada de hacer reportes en Excel
+- Apoyo en el área de compras
+- Atención a proveedores
+
+Practicante — Banco Regional (2021 - 2022)
+- Ayudé con bases de datos de clientes
+- Hice presentaciones
+
+Educación
+Licenciatura en Administración — Universidad Autónoma (2017 - 2021)
+
+Habilidades
+Excel, Word, PowerPoint, trabajo en equipo, comunicación`;quick();save()});
+
+/* ---------- motor de IA: Gemini, Groq, OpenRouter, Ollama (y Claude si la página corre dentro de claude.ai) ---------- */
+const P={
+  gemini:{key:true,url:'https://aistudio.google.com/apikey',def:'gemini-2.5-flash',note:'Plan gratis de Google AI Studio. Ojo: en el plan gratis Google puede usar lo que envías para mejorar sus productos; si te preocupa, quita teléfono y dirección del CV antes de analizar.',
+    pick:ids=>ids.filter(i=>/flash/.test(i)&&!/lite|image|tts|live|audio|exp|preview/.test(i)).sort().pop()||ids.filter(i=>/flash/.test(i)).sort().pop()},
+  groq:{key:true,base:'https://api.groq.com/openai/v1',url:'https://console.groq.com/keys',def:'llama-3.3-70b-versatile',note:'Plan gratis de Groq: muy rápido, con límites por minuto y por día. Si te marca límite, espera un minuto o cambia de modelo.',
+    pick:ids=>ids.find(i=>/gpt-oss-120b/.test(i))||ids.find(i=>/llama-3\.3-70b/.test(i))||ids.find(i=>/70b|120b|qwen/.test(i))},
+  openrouter:{key:true,base:'https://openrouter.ai/api/v1',url:'https://openrouter.ai/keys',def:'',note:'Usa modelos terminados en “:free”. Tienen pocas solicitudes al día y algunos proveedores guardan registros.',
+    filter:ids=>ids.filter(i=>i.endsWith(':free')),pick:ids=>ids.find(i=>/deepseek/.test(i))||ids.find(i=>/llama.*70b|qwen|gemma/.test(i))||ids[0]},
+  ollama:{key:false,base:'http://localhost:11434/v1',def:'',note:'Corre en tu computadora: nada sale de tu equipo. Necesitas Ollama abierto, un modelo descargado (ej. “ollama pull qwen3”) y permitir esta página con la variable OLLAMA_ORIGINS (ver README).',pick:ids=>ids[0]},
+  claude:{key:false,def:'',note:'Usa tu cuenta de Claude; gasta de tu plan.'}
+};
+const AIK='revisor-cv-ia';let AI={prov:'gemini',models:{},keys:{},remember:false};
+try{Object.assign(AI,JSON.parse(localStorage.getItem(AIK)||'{}'))}catch(e){}
+function saveAI(){try{const o={...AI,keys:AI.remember?AI.keys:{}};localStorage.setItem(AIK,JSON.stringify(o))}catch(e){}}
+function syncAI(){
+  const p=P[AI.prov]||P.gemini;$('prov').value=AI.prov;$('keyrow').hidden=!p.key;$('keylink').href=p.url||'#';
+  $('key').value=AI.keys[AI.prov]||'';$('remember').checked=!!AI.remember;$('model').value=AI.models[AI.prov]??p.def;
+  $('model').parentElement.previousElementSibling.hidden=$('model').parentElement.hidden=AI.prov==='claude';
+  $('pnote').textContent=p.note;$('mlist').innerHTML='';
+  const ready=AI.prov==='claude'||!p.key||AI.keys[AI.prov];
+  $('aisum').textContent=ready?$('prov').selectedOptions[0].textContent.split(' (')[0]+(AI.prov==='claude'?'':' · '+($('model').value||'modelo sin elegir')):'falta tu clave';
+  if(!ready)$('aibox').open=true;
+}
+$('prov').addEventListener('change',()=>{AI.prov=$('prov').value;saveAI();syncAI()});
+$('key').addEventListener('input',()=>{AI.keys[AI.prov]=$('key').value.trim();saveAI();syncAI()});
+$('remember').addEventListener('change',()=>{AI.remember=$('remember').checked;saveAI()});
+$('model').addEventListener('change',()=>{AI.models[AI.prov]=$('model').value.trim();saveAI();syncAI()});
+
+class AIError extends Error{constructor(m,status){super(m);this.status=status}}
+async function http(url,opt){let r;
+  try{r=await fetch(url,opt)}catch(e){throw new AIError(AI.prov==='ollama'?'No pude conectar con Ollama. ¿Está abierto y configuraste OLLAMA_ORIGINS?':'No pude conectar con el proveedor. Revisa tu internet.',0)}
+  const body=await r.json().catch(()=>({}));
+  if(!r.ok){const m=body?.error?.message||body?.message||'';
+    throw new AIError(r.status===401||r.status===403||/api key/i.test(m)?'La clave no es válida para este proveedor.':r.status===429?'Llegaste al límite gratis por ahora. Espera un minuto o cambia de modelo o proveedor.':r.status===404?'Ese modelo no existe. Pulsa “Cargar modelos” y elige otro.':'El proveedor respondió con un error'+(m?': '+m.slice(0,160):'.'),r.status)}
+  return body}
+const hdr=()=>{const h={'Content-Type':'application/json'},k=AI.keys[AI.prov];
+  if(AI.prov==='gemini')h['x-goog-api-key']=k;else if(k)h.Authorization='Bearer '+k;
+  if(AI.prov==='openrouter'){h['HTTP-Referer']=location.origin;h['X-Title']='Revisor de CV'}return h};
+async function listModels(){
+  const p=P[AI.prov];let ids=[];
+  if(AI.prov==='gemini'){const b=await http('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:hdr()});
+    ids=arr(b.models).filter(m=>arr(m.supportedGenerationMethods).includes('generateContent')).map(m=>String(m.name).replace(/^models\//,'')).filter(i=>/gemini/.test(i))}
+  else{const b=await http(p.base+'/models',{headers:hdr()});ids=arr(b.data).map(m=>String(m.id));if(p.filter)ids=p.filter(ids)}
+  return ids}
+$('loadm').addEventListener('click',async()=>{
+  const b=$('loadm');b.disabled=true;$('pnote').textContent='Cargando modelos…';
+  try{const ids=await listModels();$('mlist').innerHTML=ids.map(i=>`<option value="${esc(i)}">`).join('');
+    if(!ids.includes($('model').value)){const best=P[AI.prov].pick(ids);if(best){$('model').value=best;AI.models[AI.prov]=best;saveAI()}}
+    syncAI();$('mlist').innerHTML=ids.map(i=>`<option value="${esc(i)}">`).join('');$('pnote').textContent=`${ids.length} modelos disponibles. Elegí “${$('model').value}”; escribe o elige otro si quieres. `+P[AI.prov].note}
+  catch(e){$('pnote').textContent=e.message}finally{b.disabled=false}});
+
+function parseJSON(t){t=String(t||'').replace(/<think>[\s\S]*?<\/think>/g,'').trim();
+  try{return JSON.parse(t)}catch(e){}const f=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(f)try{return JSON.parse(f[1])}catch(e){}
+  const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a)try{return JSON.parse(t.slice(a,b+1))}catch(e){}
+  throw new AIError('La IA no devolvió un resultado válido. Intenta de nuevo o prueba otro modelo.')}
+async function callModel(prompt){
+  const prov=AI.prov,model=AI.models[prov]??P[prov].def;
+  if(prov==='claude'){if(!sample)throw new AIError('Claude solo está disponible dentro de claude.ai.');
+    try{return await sample.json(prompt,{modelTier:'complex'})}catch(e){throw new AIError(e?.code==='rate_limited'?'Llegaste a tu límite de uso de Claude.':e?.code==='not_granted'?'No se dio permiso para usar Claude.':'Claude no pudo responder. Intenta de nuevo.')}}
+  if(P[prov].key&&!AI.keys[prov])throw new AIError('Primero pega tu clave de API en “Motor de IA”.');
+  if(!model)throw new AIError('Elige un modelo: pulsa “Cargar modelos” en “Motor de IA”.');
+  if(prov==='gemini'){
+    const b=await http(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:hdr(),
+      body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:0.4}})});
+    const c=b.candidates?.[0];if(!c?.content)throw new AIError(c?.finishReason==='SAFETY'||b.promptFeedback?'Gemini bloqueó la respuesta. Intenta con otro modelo.':'Gemini no devolvió respuesta.');
+    return parseJSON(arr(c.content.parts).filter(p=>!p.thought).map(p=>p.text||'').join(''))}
+  const msgs=[{role:'system',content:'Eres un asistente experto en CVs. Responde únicamente con un objeto JSON válido, sin texto adicional.'},{role:'user',content:prompt}];
+  const go=fmt=>http(P[prov].base+'/chat/completions',{method:'POST',headers:hdr(),body:JSON.stringify({model,messages:msgs,temperature:0.4,...(fmt?{response_format:{type:'json_object'}}:{})})});
+  let b;try{b=await go(true)}catch(e){if(e.status===400)b=await go(false);else throw e}
+  return parseJSON(b.choices?.[0]?.message?.content)}
+
+let sample=null;
+window.claude?.use?.('sample').then(s=>{if(!s)return;sample=s;$('prov').insertAdjacentHTML('beforeend','<option value="claude">Claude (tu cuenta de claude.ai)</option>');
+  if(!AI.keys[AI.prov]&&AI.prov!=='ollama'){AI.prov='claude';saveAI()}syncAI()}).catch(()=>{});
+async function ask(prompt,st,btn){
+  btn.disabled=true;st.className='status';let n=0;st.textContent='Pensando… (puede tardar hasta un minuto)';
+  const tick=setInterval(()=>{n++;st.textContent='Pensando… '+n+' s'},1000);
+  try{return await callModel(prompt)}
+  catch(e){st.className='status err';st.textContent=e.message||'Algo salió mal. Intenta de nuevo.';if(/clave|modelo/.test(e.message))$('aibox').open=true;return null}
+  finally{clearInterval(tick);btn.disabled=false}
+}
+syncAI();
+const ctx=()=>`Puesto objetivo: ${$('role').value||'no indicado (infiérelo del CV)'}\nNivel: ${$('lvl').value}\nPaís/ciudad: ${$('place').value||'México'}`;
+
+$('go').addEventListener('click',async()=>{
+  const cv=$('cv').value.trim(),st=$('st1');
+  if(cv.split(/\s+/).length<40){st.className='status err';st.textContent='Pega un CV más completo (al menos unas 40 palabras).';return}
+  const r=await ask(`Eres un reclutador senior y experto en CVs para el mercado laboral de ${$('place').value||'México'}. Analiza el CV con rigor y honestidad, en español, con observaciones concretas basadas en el texto (no genéricas).
+${ctx()}
+
+CV (entre <cv>):
+<cv>
+${cv.slice(0,14000)}
+</cv>
+
+Responde SOLO con un objeto JSON con esta forma:
+{"resumen":"veredicto de 1-2 frases","puntaje":0-100,
+"rubros":[{"nombre":"Estructura y formato","puntaje":0-100,"nota":"frase corta"}, ...exactamente estos 6 nombres: "Estructura y formato","Logros medibles","Palabras clave / ATS","Habilidades técnicas","Experiencia y trayectoria","Formación y certificaciones"],
+"fortalezas":["3-5 frases"],
+"mejoras":[{"prioridad":"alta|media|baja","area":"tema corto","problema":"qué está mal","accion":"qué hacer exactamente","antes":"cita literal del CV o cadena vacía","despues":"reescritura sugerida, sin inventar cifras: usa [X] donde falte un dato"}] (5-9, ordenadas por prioridad),
+"palabras_clave_faltantes":["6-12 términos relevantes para el puesto"],
+"preguntas":[{"id":"q1","pregunta":"...","tipo":"si_no|texto|opciones","opciones":["solo si tipo=opciones"],"por_que":"por qué importa"}] (5-8 preguntas para descubrir lo que el CV no dice: certificaciones, cursos, idiomas, proyectos personales, logros con cifras, herramientas, liderazgo, disponibilidad)}`,st,$('go'));
+  if(!r||typeof r!=='object'||!Array.isArray(r.mejoras)){if(r){st.className='status err';st.textContent='La respuesta vino incompleta. Intenta de nuevo o cambia de modelo.'}return}
+  S.analysis=r;S.plan=null;st.textContent='';renderDiag();renderQs({});unlock('diag');unlock('preg');document.querySelector('[data-v=plan]').disabled=true;save();show('diag');
+});
+
+function ringSvg(v){const R=84,C=2*Math.PI*R,col=v>=75?'var(--ok)':v>=50?'var(--blue)':'var(--red)';
+  return `<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--desk)" stroke-width="16"/><circle class="v" cx="100" cy="100" r="${R}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C*v/100} ${C}" transform="rotate(-90 100 100)"/></svg><span>${v}</span><small>de 100</small>`}
+function renderDiag(){
+  const a=S.analysis,p=Math.max(0,Math.min(100,Math.round(+a.puntaje||0)));
+  $('ring').innerHTML=ringSvg(p);$('ring').setAttribute('aria-label',`Puntaje ${p} de 100`);
+  $('verdict').textContent=a.resumen||'';
+  $('bars').innerHTML=arr(a.rubros).map(r=>{const v=Math.max(0,Math.min(100,Math.round(+r.puntaje||0)));return `<div title="${esc(r.nota)}"><span>${esc(r.nombre)}</span><span class="t"><i style="width:${v}%"></i></span><b>${v}</b></div>`}).join('');
+  const ord={alta:0,media:1,baja:2};
+  $('fixes').innerHTML=arr(a.mejoras).slice().sort((x,y)=>(ord[x.prioridad]??3)-(ord[y.prioridad]??3)).map(m=>`<div class="fix"><span class="tag ${esc(m.prioridad)}">${esc(m.prioridad||'—')}</span><strong>${esc(m.area)}</strong><p style="margin:8px 0 4px">${esc(m.problema)}</p><p style="margin:0"><strong>Haz esto:</strong> ${esc(m.accion)}</p>${m.antes?`<p class="before">${esc(m.antes)}</p>`:''}${m.despues?`<p style="margin:${m.antes?4:10}px 0 0"><span class="after">${esc(m.despues)}</span></p>`:''}</div>`).join('');
+  $('strong').innerHTML=arr(a.fortalezas).map(f=>`<li>${esc(f)}</li>`).join('');
+  $('kw').innerHTML=arr(a.palabras_clave_faltantes).map(k=>`<li>${esc(k)}</li>`).join('');
+}
+function renderQs(ans){
+  $('qs').innerHTML=arr(S.analysis.preguntas).map((q,i)=>{const id='q'+i,v=ans[id]||'';let input;
+    if(q.tipo==='si_no')input=`<div class="opts">${['Sí','No'].map(o=>`<label><input type="radio" name="${id}" value="${o}"${v===o?' checked':''}>${o}</label>`).join('')}</div><input type="text" name="${id}_d" placeholder="Detalles (opcional)" value="${esc(ans[id+'_d']||'')}" style="margin-top:8px">`;
+    else if(q.tipo==='opciones'&&arr(q.opciones).length)input=`<div class="opts">${arr(q.opciones).map(o=>`<label><input type="checkbox" name="${id}" value="${esc(o)}"${String(v).split(' | ').includes(String(o))?' checked':''}>${esc(o)}</label>`).join('')}</div>`;
+    else input=`<textarea class="q" name="${id}" rows="2">${esc(v)}</textarea>`;
+    return `<div class="q"><h3>${esc(q.pregunta)}</h3>${q.por_que?`<p class="w">${esc(q.por_que)}</p>`:''}${input}</div>`}).join('');
+}
+function readAnswers(){const f=$('qs'),o={};if(!f)return o;for(const el of f.elements){if(!el.name)continue;if((el.type==='radio'||el.type==='checkbox')){if(el.checked)o[el.name]=o[el.name]?o[el.name]+' | '+el.value:el.value}else if(el.value.trim())o[el.name]=el.value.trim()}return o}
+$('qs').addEventListener('change',save);$('qs').addEventListener('submit',e=>e.preventDefault());
+
+$('mkplan').addEventListener('click',async()=>{
+  const ans=readAnswers(),qa=arr(S.analysis.preguntas).map((q,i)=>`- ${q.pregunta}\n  R: ${[ans['q'+i],ans['q'+i+'_d']].filter(Boolean).join(' — ')||'(sin respuesta)'}`).join('\n');
+  const r=await ask(`Eres un coach de carrera para el mercado de ${$('place').value||'México'}. Con el diagnóstico y las respuestas, arma un plan práctico y realista en español para fortalecer el CV.
+${ctx()}
+Certificaciones actuales: ${$('certs').value||'ninguna indicada'}
+Inglés: ${$('eng').value}
+Tiempo de estudio: ${$('time').value} por semana
+Presupuesto: ${$('budget').value}
+Enlaces: ${$('links').value||'ninguno'}
+
+Diagnóstico previo: ${S.analysis.resumen}
+Mejoras detectadas: ${arr(S.analysis.mejoras).map(m=>m.area+': '+m.accion).join('; ')}
+Palabras clave faltantes: ${arr(S.analysis.palabras_clave_faltantes).join(', ')}
+
+Respuestas del candidato:
+${qa}
+
+CV:
+<cv>
+${$('cv').value.slice(0,10000)}
+</cv>
+
+Reglas: recomienda cursos y certificaciones REALES y conocidos (Coursera, Google, Microsoft Learn, AWS, Platzi, edX, Udemy, freeCodeCamp, LinkedIn Learning, Cisco NetAcad, etc.) que respeten el presupuesto y tiempo; no escribas URLs; costos aproximados en la moneda local; no repitas lo que ya tiene. Las frases para el CV deben basarse en las respuestas, sin inventar cifras (usa [X]).
+Responde SOLO con JSON:
+{"titular":"una frase que resuma la estrategia",
+"pasos":[{"plazo":"Esta semana|30 días|60 días|90 días","accion":"..."}] (6-10),
+"cursos":[{"nombre":"...","plataforma":"...","nivel":"básico|intermedio|avanzado","duracion":"aprox.","costo":"gratis / aprox. $","por_que":"..."}] (5-8, el más importante primero),
+"certificaciones":[{"nombre":"...","emisor":"...","costo":"aprox.","prioridad":"alta|media|baja","por_que":"..."}] (3-5),
+"proyectos":[{"titulo":"...","descripcion":"qué construir y cómo mostrarlo","habilidades":["..."]}] (2-3),
+"agregar_al_cv":["frases o viñetas listas para pegar"] (4-8)}`,$('st2'),$('mkplan'));
+  if(!r||typeof r!=='object'){return}S.plan=r;$('st2').textContent='';renderPlan();unlock('plan');save();show('plan');
+});
+
+const SEARCH={coursera:'https://www.coursera.org/search?query=',edx:'https://www.edx.org/search?q=',udemy:'https://www.udemy.com/courses/search/?q=',platzi:'https://platzi.com/buscar/?search=','linkedin':'https://www.linkedin.com/learning/search?keywords=','microsoft':'https://learn.microsoft.com/es-mx/search/?terms=',freecodecamp:'https://www.freecodecamp.org/espanol/news/search/?query=',aws:'https://www.aws.training/LearningLibrary?query=',youtube:'https://www.youtube.com/results?search_query='};
+function link(name,plat){const p=String(plat||'').toLowerCase();const k=Object.keys(SEARCH).find(k=>p.includes(k));const q=encodeURIComponent(name);return k?SEARCH[k]+q:'https://www.google.com/search?q='+encodeURIComponent(name+' '+(plat||''))}
+function renderPlan(){
+  const p=S.plan;$('ptitle').textContent=p.titular||'Tu plan';
+  $('road').innerHTML=arr(p.pasos).map(s=>`<li><b>${esc(s.plazo)}</b><span>${esc(s.accion)}</span></li>`).join('');
+  $('add').innerHTML=arr(p.agregar_al_cv).map(s=>`<li><span class="after">${esc(s)}</span></li>`).join('');
+  $('courses').innerHTML=arr(p.cursos).map(c=>`<div class="card"><h3>${esc(c.nombre)}</h3><div class="meta">${esc(c.plataforma)} · ${esc(c.nivel)} · ${esc(c.duracion)} · ${esc(c.costo)}</div><p style="margin:4px 0">${esc(c.por_que)}</p><a href="${esc(link(c.nombre,c.plataforma))}" target="_blank" rel="noopener">Buscar en ${esc(c.plataforma||'la web')} →</a></div>`).join('');
+  $('certcards').innerHTML=arr(p.certificaciones).map(c=>`<div class="card"><h3>${esc(c.nombre)}</h3><div class="meta"><span class="tag ${esc(c.prioridad)}">${esc(c.prioridad)}</span>${esc(c.emisor)} · ${esc(c.costo)}</div><p style="margin:4px 0">${esc(c.por_que)}</p><a href="${esc(link(c.nombre+' certificación',c.emisor))}" target="_blank" rel="noopener">Buscar información →</a></div>`).join('');
+  $('projects').innerHTML=arr(p.proyectos).map(c=>`<div class="card"><h3>${esc(c.titulo)}</h3><p style="margin:4px 0">${esc(c.descripcion)}</p><div class="meta">${arr(c.habilidades).map(esc).join(' · ')}</div></div>`).join('');
+}
+function planMd(){const p=S.plan,a=S.analysis;if(!p)return'';return `# ${p.titular||'Plan para mi CV'}\n\nPuntaje actual: ${a.puntaje}/100 — ${a.resumen}\n\n## Qué corregir\n${arr(a.mejoras).map(m=>`- [${m.prioridad}] ${m.area}: ${m.accion}${m.despues?`\n  - Sugerido: ${m.despues}`:''}`).join('\n')}\n\n## Ruta de 90 días\n${arr(p.pasos).map(s=>`- ${s.plazo}: ${s.accion}`).join('\n')}\n\n## Cursos\n${arr(p.cursos).map(c=>`- ${c.nombre} (${c.plataforma}, ${c.duracion}, ${c.costo}) — ${c.por_que}`).join('\n')}\n\n## Certificaciones\n${arr(p.certificaciones).map(c=>`- ${c.nombre} — ${c.emisor} (${c.costo}, prioridad ${c.prioridad}): ${c.por_que}`).join('\n')}\n\n## Proyectos\n${arr(p.proyectos).map(c=>`- ${c.titulo}: ${c.descripcion}`).join('\n')}\n\n## Frases para el CV\n${arr(p.agregar_al_cv).map(s=>`- ${s}`).join('\n')}\n\n## Palabras clave por agregar\n${arr(a.palabras_clave_faltantes).join(', ')}\n`}
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(planMd());$('st3').textContent='Plan copiado.'}catch(e){$('st3').textContent='No se pudo copiar; selecciona el texto manualmente.'}});
+let downloads=null;window.claude?.use?.('downloads').then(d=>{downloads=d;$('dl').hidden=!d}).catch(()=>{});
+$('dl').addEventListener('click',async()=>{try{await downloads.save({filename:'plan-cv.md',data:planMd()});$('st3').textContent='Descarga iniciada.'}catch(e){$('st3').textContent='No se descargó.'}});
+
+load();quick();
+}
+</script>
+</body>
+</html>
